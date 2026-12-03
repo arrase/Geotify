@@ -151,6 +151,16 @@ class EntityTest {
     }
 
     @Test
+    fun reminderEntity_notificationId_isStableAndDistinguishesReminders() {
+        val first = ReminderEntity("rem-1", "loc-1", "A", Geofence.GEOFENCE_TRANSITION_ENTER, createdAt = 1000L)
+        val same = ReminderEntity("rem-1", "loc-1", "A", Geofence.GEOFENCE_TRANSITION_ENTER, createdAt = 1000L)
+        val other = ReminderEntity("rem-2", "loc-1", "B", Geofence.GEOFENCE_TRANSITION_ENTER, createdAt = 1000L)
+
+        assertEquals(first.notificationId(), same.notificationId())
+        assertNotEquals(first.notificationId(), other.notificationId())
+    }
+
+    @Test
     fun locationReminderCount_propertiesAndEquality() {
         val count1 = LocationReminderCount("loc-1", 5)
         val count2 = LocationReminderCount("loc-1", 5)

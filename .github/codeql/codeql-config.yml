@@ -1,0 +1,11 @@
+name: "Geotify CodeQL config"
+
+queries:
+  - uses: security-and-quality
+
+# Kotlin rejects accidental property shadowing at compile time, so in a Jetpack Compose module
+# java/field-masks-super-field only flags the Compose compiler's synthetic `$stable` field on
+# class hierarchies (including Room and AppFunctions KSP-generated subclasses).
+query-filters:
+  - exclude:
+      id: java/field-masks-super-field

@@ -103,6 +103,18 @@ class LocationRepositoryTest {
     }
 
     @Test
+    fun updateLocation_rejectsABlankAlias() {
+        val location = LocationEntity(
+            id = "1", alias = "   ", latitude = 40.0, longitude = -3.0
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.updateLocation(location) }
+        }
+        runBlocking { verify(locationDao, never()).update(any()) }
+    }
+
+    @Test
     fun updateLocation_rejectsNegativeNotificationResponsiveness() {
         val location = LocationEntity(
             id = "1", alias = "Home", latitude = 40.0, longitude = -3.0,

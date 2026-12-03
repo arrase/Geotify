@@ -12,6 +12,7 @@ import dev.arrase.geotify.data.entity.LocationReminderCount
 import dev.arrase.geotify.geofence.GeofenceOrchestrator
 import dev.arrase.geotify.location.LocationProvider
 import dev.arrase.geotify.ui.UiText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -213,6 +214,34 @@ class LocationsViewModelTest {
             listOf(UiText.DynamicString("Could not delete the location: Delete constraint error")),
             messages
         )
+    }
+
+    @Test
+    fun `deleteLocation surfaces stale error when no rows were deleted`() = runTest {
+        whenever(locationRepository.deleteLocation("Casa")).thenReturn(false)
+        val vm = buildViewModel().also { it.collectingMessages(backgroundScope) }
+
+        vm.deleteLocation(LocationEntity("1", "Casa", 40.0, -3.0))
+
+        verify(geofenceOrchestrator, never()).triggerRecalculation()
+        assertEquals(
+            listOf(UiText.DynamicString("Could not delete the location: Location 1 no longer exists")),
+            messages
+        )
+    }
+
+    @Test
+    fun `mutation rethrows CancellationException without emitting an error`() = runTest {
+        whenever(locationRepository.saveLocation(any(), any(), any(), any(), any()))
+            .thenThrow(CancellationException("cancelled"))
+        val vm = buildViewModel().also { it.collectingMessages(backgroundScope) }
+
+        val job = vm.saveLocation("Casa", 40.0, -3.0, 150f, 0)
+        job.join()
+
+        assertTrue(job.isCancelled)
+        verify(geofenceOrchestrator, never()).triggerRecalculation()
+        assertTrue(messages.isEmpty())
     }
 
     // ── getCurrentLocation ──
