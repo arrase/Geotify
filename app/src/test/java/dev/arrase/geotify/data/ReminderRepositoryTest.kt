@@ -182,6 +182,19 @@ class ReminderRepositoryTest {
     }
 
     @Test
+    fun updateReminder_rejectsBlankMessage() {
+        runBlocking {
+            val reminder = ReminderEntity("rem-1", "loc-1", "   ", Geofence.GEOFENCE_TRANSITION_ENTER, true, 0L)
+            try {
+                repository.updateReminder(reminder)
+                fail("expected IllegalArgumentException")
+            } catch (e: IllegalArgumentException) {
+                assertTrue(e.message!!.contains("message"))
+            }
+        }
+    }
+
+    @Test
     fun updateReminder_rejectsUnsupportedTransitionType() {
         runBlocking {
             val reminder = ReminderEntity("rem-1", "loc-1", "Msg", 42, true, 0L)

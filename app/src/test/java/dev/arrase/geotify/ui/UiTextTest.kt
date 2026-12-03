@@ -1,9 +1,13 @@
 package dev.arrase.geotify.ui
 
+import android.content.Context
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 class UiTextTest {
 
@@ -76,5 +80,46 @@ class UiTextTest {
         }
 
         assertEquals(listOf("hello", "42"), results)
+    }
+
+    @Test
+    fun resolve_dynamicString_returnsValueDirectly() {
+        val context: Context = mock()
+
+        assertEquals("Literal", UiText.DynamicString("Literal").resolve(context))
+    }
+
+    @Test
+    fun resolve_stringResourceWithoutArgs_delegatesToGetString() {
+        val context: Context = mock()
+        whenever(context.getString(100)).thenReturn("Saved")
+
+        assertEquals("Saved", UiText.StringResource(100).resolve(context))
+        verify(context).getString(100)
+    }
+
+    @Test
+    fun resolve_stringResourceWithArgs_formatsWithContext() {
+        val context: Context = mock()
+        whenever(context.getString(200, "Casa")).thenReturn("Deleted Casa")
+
+        assertEquals("Deleted Casa", UiText.StringResource(200, "Casa").resolve(context))
+        verify(context).getString(200, "Casa")
+    }
+
+    @Test
+    fun errorMessage_handlesNullBlankAndDetailedThrowables() {
+        assertEquals(
+            UiText.DynamicString("Save failed"),
+            errorMessage("Save failed", RuntimeException())
+        )
+        assertEquals(
+            UiText.DynamicString("Save failed"),
+            errorMessage("Save failed", RuntimeException("   "))
+        )
+        assertEquals(
+            UiText.DynamicString("Save failed: Disk full"),
+            errorMessage("Save failed", RuntimeException("Disk full"))
+        )
     }
 }

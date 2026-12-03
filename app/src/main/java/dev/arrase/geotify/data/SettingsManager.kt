@@ -28,9 +28,12 @@ enum class ThemeSetting {
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "geotify_settings")
 
 @Singleton
-class SettingsManager @Inject constructor(
-    @param:ApplicationContext private val context: Context
+class SettingsManager internal constructor(
+    private val dataStore: DataStore<Preferences>
 ) {
+
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(context.dataStore)
 
     val appTheme: Flow<ThemeSetting> = preference(KEY_APP_THEME, SettingsDefaults.APP_THEME.name)
         .map { name -> ThemeSetting.entries.find { it.name == name } ?: SettingsDefaults.APP_THEME }
@@ -59,7 +62,7 @@ class SettingsManager @Inject constructor(
      * Backed by an explicit presence flag so that valid coordinates such as (0.0, 0.0)
      * are not mistaken for "unset".
      */
-    val lastRecalcLocation: Flow<LatLng?> = context.dataStore.data
+    val lastRecalcLocation: Flow<LatLng?> = dataStore.data
         .catch { exception -> recoverFrom(exception, KEY_HAS_LAST_RECALC) }
         .map { preferences ->
             // The flag and both coordinates are written in one atomic `edit`, so when the flag
@@ -97,7 +100,7 @@ class SettingsManager @Inject constructor(
 
     /** Stores both coordinates in a single atomic transaction. */
     suspend fun setLastRecalcLocation(latitude: Double, longitude: Double) {
-        context.dataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[KEY_LAST_RECALC_LAT] = latitude
             preferences[KEY_LAST_RECALC_LNG] = longitude
             preferences[KEY_HAS_LAST_RECALC] = true
@@ -107,12 +110,12 @@ class SettingsManager @Inject constructor(
     // ── Private Helpers ──
 
     private fun <T> preference(key: Preferences.Key<T>, default: T): Flow<T> =
-        context.dataStore.data
+        dataStore.data
             .catch { exception -> recoverFrom(exception, key) }
             .map { preferences -> preferences[key] ?: default }
 
     private suspend fun <T> setPreference(key: Preferences.Key<T>, value: T) {
-        context.dataStore.edit { preferences -> preferences[key] = value }
+        dataStore.edit { preferences -> preferences[key] = value }
     }
 
     /**

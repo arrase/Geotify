@@ -355,6 +355,19 @@ class GeotifyAppFunctionsTest {
     }
 
     @Test
+    fun deleteLocation_whenDeleteAffectsZeroRows_returnsDeletedFalse() {
+        runBlocking {
+            val location = LocationEntity("loc-1", "Casa", 40.0, -3.0)
+            whenever(locationRepository.findLocationByAlias("Casa")).thenReturn(location)
+            whenever(locationRepository.deleteLocation("Casa")).thenReturn(false)
+
+            val result = appFunctions.deleteLocation("Casa")
+
+            assertEquals(DeleteResult("Casa", deleted = false), result)
+        }
+    }
+
+    @Test
     fun deleteLocation_whenLocationNotFound_throwsException() {
         runBlocking {
             whenever(locationRepository.findLocationByAlias("NoExiste")).thenReturn(null)
@@ -383,6 +396,21 @@ class GeotifyAppFunctionsTest {
 
             verify(reminderRepository).cancelReminder("rem-1")
             assertEquals(DeleteResult("Casa", deleted = true), result)
+        }
+    }
+
+    @Test
+    fun deleteReminder_whenCancelAffectsZeroRows_returnsDeletedFalse() {
+        runBlocking {
+            val location = LocationEntity("loc-1", "Casa", 40.0, -3.0)
+            val reminder = ReminderEntity("rem-1", "loc-1", "Comprar pan", Geofence.GEOFENCE_TRANSITION_ENTER, createdAt = 100L)
+            whenever(locationRepository.findLocationByAlias("Casa")).thenReturn(location)
+            whenever(reminderRepository.getActiveReminders()).thenReturn(listOf(reminder))
+            whenever(reminderRepository.cancelReminder("rem-1")).thenReturn(false)
+
+            val result = appFunctions.deleteReminder("Casa")
+
+            assertEquals(DeleteResult("Casa", deleted = false), result)
         }
     }
 

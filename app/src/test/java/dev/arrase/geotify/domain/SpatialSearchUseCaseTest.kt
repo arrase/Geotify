@@ -96,11 +96,13 @@ class SpatialSearchUseCaseTest {
 
     @Test
     fun `rejects an out-of-range latitude`() = runTest {
+        assertRejects { useCase(centerLat = -91.0, centerLon = 0.0, radiusKm = 1f) }
         assertRejects { useCase(centerLat = 91.0, centerLon = 0.0, radiusKm = 1f) }
     }
 
     @Test
     fun `rejects an out-of-range longitude`() = runTest {
+        assertRejects { useCase(centerLat = 0.0, centerLon = -181.0, radiusKm = 1f) }
         assertRejects { useCase(centerLat = 0.0, centerLon = 181.0, radiusKm = 1f) }
     }
 
